@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
  *   3. Flags sensitive data (JWTs, emails, health fields) in each request/response,
  *      and marks cleartext requests.
  */
-public class CleartextFlagger implements BurpExtension {
+public class TrafficFlagger implements BurpExtension {
 
     // OS / platform BACKGROUND noise to filter out (Android GMS + Apple).
     // Generic across apps. Deliberately excludes firebase*.googleapis.com,

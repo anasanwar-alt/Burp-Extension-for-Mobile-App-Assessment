@@ -21,7 +21,7 @@ java {
     }
 }
 
-// `./gradlew jar` produces build/libs/cleartext-flagger.jar
+// `./gradlew jar` produces build/libs/traffic-flagger.jar
 tasks.jar {
-    archiveBaseName.set("cleartext-flagger")
+    archiveBaseName.set("traffic-flagger")
 }

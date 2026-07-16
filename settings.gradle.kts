@@ -1,1 +1,1 @@
-rootProject.name = "cleartext-flagger"
+rootProject.name = "traffic-flagger"
