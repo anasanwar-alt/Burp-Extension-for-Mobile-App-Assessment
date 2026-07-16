@@ -7,6 +7,7 @@ import burp.api.montoya.http.message.HttpHeader;
 import burp.api.montoya.http.message.requests.HttpRequest;
 import burp.api.montoya.http.message.responses.HttpResponse;
 import burp.api.montoya.proxy.ProxyHttpRequestResponse;
+import com.arplo.burp.ai.FindingsMenuProvider;
 
 import java.util.List;
 import java.util.regex.Matcher;
@@ -48,6 +49,7 @@ public class TrafficFlagger implements BurpExtension {
     @Override
     public void initialize(MontoyaApi api) {
         api.extension().setName("Traffic Flagger");
+        api.userInterface().registerContextMenuItemsProvider(new FindingsMenuProvider(api));
 
         List<ProxyHttpRequestResponse> history = api.proxy().history();
         api.logging().logToOutput("Scanning " + history.size() + " proxy history entries...");
