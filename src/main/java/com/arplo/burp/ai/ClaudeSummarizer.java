@@ -14,22 +14,40 @@ import java.util.List;
 
 
 /**
- * Sends selected requests/responses to Claude and returns a plain-language
- * summary of what's interesting in them (auth, cleartext, sensitive data).
+ * Sends selected requests/responses to Claude under a task-specific system
+ * prompt and returns the plain-text result. Each menu item calls
+ * {@link #analyze} with its own prompt — the traffic payload building is
+ * shared, the goal isn't.
  *
  * Reads the API key from the ANTHROPIC_API_KEY environment variable (the SDK
  * default) — nothing is stored by this extension.
  */
 public class ClaudeSummarizer {
 
-    private static final String SYSTEM_PROMPT = """
+    public static final String GENERAL_SUMMARY_PROMPT = """
             You are helping a security tester review captured HTTP traffic from a mobile app \
             during an assessment. Summarize what's notable in the traffic below in plain, \
             direct language — no filler, no "as an AI" framing. Call out: cleartext transport, \
             authentication tokens and how they're carried, and any sensitive or health-related \
             data in requests or responses. Keep it to a few short paragraphs or a short list.""";
 
+    public static final String SENSITIVE_DATA_PROMPT = """
+            You are reviewing captured HTTP traffic from a mobile app for a security assessment, \
+            specifically for the "sensitive data exposure" finding. Inspect the requests and \
+            responses below for identifiable or sensitive data — user identifiers, credentials, \
+            auth tokens, or personal/health-related fields — appearing in URLs, query strings, \
+            headers, or bodies. For each item you find, state plainly: what it is, where exactly \
+            it appears (which request, which field/location), and whether that location is a \
+            reasonable place for it to be (e.g. an auth token in a header is normal; a patient's \
+            diagnosis in a URL query string is not). If nothing notable is exposed, say so \
+            directly instead of padding the answer. Write in plain, direct language — no filler, \
+            no "as an AI" framing — output must be usable as evidence in a written report.""";
+
     public String summarize(List<HttpRequestResponse> items) {
+        return analyze(items, GENERAL_SUMMARY_PROMPT);
+    }
+
+    public String analyze(List<HttpRequestResponse> items, String systemPrompt) {
         AnthropicClient client = AnthropicOkHttpClient.fromEnv();
 
         StringBuilder traffic = new StringBuilder();
@@ -40,7 +58,7 @@ public class ClaudeSummarizer {
         MessageCreateParams params = MessageCreateParams.builder()
                 .model(Model.CLAUDE_SONNET_4_6)
                 .maxTokens(4096L)
-                .system(SYSTEM_PROMPT)
+                .system(systemPrompt)
                 .addUserMessage(traffic.toString())
                 .build();
 
