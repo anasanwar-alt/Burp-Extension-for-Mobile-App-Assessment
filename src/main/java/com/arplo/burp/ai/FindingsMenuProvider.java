@@ -45,7 +45,11 @@ public class FindingsMenuProvider implements ContextMenuItemsProvider {
                 "Check Sensitive Data Exposure (" + selected.size() + " request(s))",
                 "Claude — Sensitive Data Exposure", selected, ClaudeSummarizer.SENSITIVE_DATA_PROMPT);
 
-        return List.of(summaryItem, sensitiveDataItem);
+        JMenuItem thirdPartyItem = buildTaskItem(
+                "Check Third-Party Data Sharing (" + selected.size() + " request(s))",
+                "Claude — Third-Party Data Sharing", selected, ClaudeSummarizer.THIRD_PARTY_PROMPT);
+
+        return List.of(summaryItem, sensitiveDataItem, thirdPartyItem);
     }
 
     private JMenuItem buildTaskItem(String label, String dialogTitle,

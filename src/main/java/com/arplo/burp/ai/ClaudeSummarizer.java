@@ -43,6 +43,19 @@ public class ClaudeSummarizer {
             directly instead of padding the answer. Write in plain, direct language — no filler, \
             no "as an AI" framing — output must be usable as evidence in a written report.""";
 
+    public static final String THIRD_PARTY_PROMPT = """
+            You are reviewing captured HTTP traffic from a mobile app for a security assessment, \
+            specifically to map third-party communication. List every distinct external host \
+            contacted in the traffic below that is NOT the app's own first-party backend — \
+            analytics, crash reporting, advertising, or other third-party SDKs. For each \
+            third-party host, state what's actually sent to it (query parameters, headers, \
+            request body fields) and whether any of it is user-identifiable or sensitive \
+            (device/user IDs, location, health-related fields) — not just that data was sent, \
+            but specifically what. If a host is only receiving generic app/OS telemetry with \
+            nothing user-identifiable, say so plainly rather than padding the answer. Write in \
+            plain, direct language — no filler, no "as an AI" framing — output must be usable \
+            as evidence in a written report.""";
+
     public String summarize(List<HttpRequestResponse> items) {
         return analyze(items, GENERAL_SUMMARY_PROMPT);
     }
