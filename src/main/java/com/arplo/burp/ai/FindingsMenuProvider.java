@@ -14,11 +14,12 @@ import java.awt.Dimension;
 import java.util.List;
 
 /**
- * Adds a right-click "Summarize with Claude" item to Burp's request tables
- * (e.g. Proxy history). Select one or more entries, right-click, and this
- * sends them to Claude and shows the summary in a dialog.
+ * Adds right-click "analyze with Claude" items to Burp's request tables
+ * (e.g. Proxy history) — one per task, each with its own system prompt but
+ * sharing the same selected requests/responses. Select one or more entries,
+ * right-click, and pick a task to send them to Claude for that goal.
  *
- * On-demand only — nothing is sent unless the user clicks this.
+ * On-demand only — nothing is sent unless the user clicks one of these.
  */
 public class FindingsMenuProvider implements ContextMenuItemsProvider {
 
@@ -36,34 +37,47 @@ public class FindingsMenuProvider implements ContextMenuItemsProvider {
             return List.of();
         }
 
-        JMenuItem item = new JMenuItem("Summarize with Claude (" + selected.size() + " request(s))");
-        item.addActionListener(e -> runSummary(selected));
-        return List.of(item);
+        JMenuItem summaryItem = buildTaskItem(
+                "Summarize with Claude (" + selected.size() + " request(s))",
+                "Claude Summary", selected, ClaudeSummarizer.GENERAL_SUMMARY_PROMPT);
+
+        JMenuItem sensitiveDataItem = buildTaskItem(
+                "Check Sensitive Data Exposure (" + selected.size() + " request(s))",
+                "Claude — Sensitive Data Exposure", selected, ClaudeSummarizer.SENSITIVE_DATA_PROMPT);
+
+        return List.of(summaryItem, sensitiveDataItem);
     }
 
-    private void runSummary(List<HttpRequestResponse> selected) {
-        api.logging().logToOutput("Sending " + selected.size() + " request(s) to Claude for summary...");
+    private JMenuItem buildTaskItem(String label, String dialogTitle,
+                                     List<HttpRequestResponse> selected, String systemPrompt) {
+        JMenuItem item = new JMenuItem(label);
+        item.addActionListener(e -> runTask(selected, dialogTitle, systemPrompt));
+        return item;
+    }
+
+    private void runTask(List<HttpRequestResponse> selected, String dialogTitle, String systemPrompt) {
+        api.logging().logToOutput("Sending " + selected.size() + " request(s) to Claude (" + dialogTitle + ")...");
         // Run off the Swing event thread — this is a blocking network call.
         new Thread(() -> {
             try {
-                String summary = summarizer.summarize(selected);
-                javax.swing.SwingUtilities.invokeLater(() -> showSummary(summary));
+                String result = summarizer.analyze(selected, systemPrompt);
+                javax.swing.SwingUtilities.invokeLater(() -> showResult(dialogTitle, result));
             } catch (Exception ex) {
-                api.logging().logToError("Claude summary failed: " + ex.getMessage());
+                api.logging().logToError("Claude request failed: " + ex.getMessage());
                 javax.swing.SwingUtilities.invokeLater(() ->
-                        JOptionPane.showMessageDialog(null, "Claude summary failed: " + ex.getMessage(),
+                        JOptionPane.showMessageDialog(null, "Claude request failed: " + ex.getMessage(),
                                 "Traffic Flagger", JOptionPane.ERROR_MESSAGE));
             }
-        }, "claude-summary").start();
+        }, "claude-task").start();
     }
 
-    private void showSummary(String summary) {
-        JTextArea area = new JTextArea(summary, 20, 60);
+    private void showResult(String dialogTitle, String result) {
+        JTextArea area = new JTextArea(result, 20, 60);
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
         area.setEditable(false);
         JScrollPane scroll = new JScrollPane(area);
         scroll.setPreferredSize(new Dimension(600, 400));
-        JOptionPane.showMessageDialog(null, scroll, "Claude Summary", JOptionPane.PLAIN_MESSAGE);
+        JOptionPane.showMessageDialog(null, scroll, dialogTitle, JOptionPane.PLAIN_MESSAGE);
     }
 }
